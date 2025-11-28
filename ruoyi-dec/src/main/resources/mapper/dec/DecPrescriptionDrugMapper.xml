@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionDrugMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescriptionDrug" id="DecPrescriptionDrugResult">
+        <result property="id" column="id"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="drugAmount" column="drug_amount"/>
+        <result property="drugSechengPrice" column="drug_secheng_price"/>
+        <result property="drugSellingPrice" column="drug_selling_price"/>
+        <result property="drugMoney" column="drug_money"/>
+        <result property="remarks" column="remarks"/>
+        <result property="visDocsignFlag" column="vis_docsign_flag"/>
+        <result property="prescriptionDetailId" column="prescription_detail_id"/>
+    </resultMap>
+
+    <select id="selectDecPrescriptionDrugBoList" parameterType="DecPrescriptionDrug" resultMap="DecPrescriptionDrugResult">
+        SELECT * from dec_prescription_drug  where prescription_detail_id=#{prescriptionDetailId}
+    </select>
+
+    <select id="kflistNew"   parameterType="DecPrescriptionDrug"   resultType="java.util.Map" >
+   SELECT
+        d.drug_specifications,
+        a.*,
+        COALESCE(b.drug_amount, 0) AS kufangsl,
+        b.drug_code,
+        COALESCE(b.drug_selling_price, a.drug_selling_price) AS kufanglsj,
+        b.drug_place,
+        b.drug_type,
+        COALESCE(dpi.drug_amount, 0) as purchaseAmount,
+        dpi.status as purchaseStatus
+    FROM
+        dec_prescription_drug a
+        LEFT JOIN dec_prescription_detail dpd on dpd.id = a.prescription_detail_id
+        LEFT JOIN dec_drug_info d on a.drug_code = d.drug_code
+        LEFT JOIN dec_inventory b
+            ON a.drug_code = b.drug_code
+            AND b.warehouse_type = '2'
+            AND b.del_flag = 0
+        LEFT JOIN dec_purchase_inventory dpi on dpi.drug_code = a.drug_code and dpi.hospital_code = dpd.hospital_code and dpi.status = 0
+               and CURDATE() >= dpi.valid_start_date and CURDATE() &lt;= dpi.valid_end_date
+    WHERE a.prescription_detail_id = #{prescriptionDetailId}
+    </select>
+    <select id="getCommonlyMedicinal" resultType="java.util.Map">
+    SELECT
+        dp.drug_name AS drugName,
+        SUM(dp.drug_amount) AS drugAmount
+    FROM
+        dec_prescription_outbound dp
+    WHERE
+        dp.warehouse_type = '2'
+        AND dp.create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+    GROUP BY
+        dp.drug_name
+    ORDER BY
+        drugAmount DESC
+    LIMIT 10
+    </select>
+
+    <select id="getMonth" resultType="java.util.Map">
+        SELECT
+        DATE_FORMAT(CURDATE(), '%Y-%m-01') AS month_start,
+        LAST_DAY(CURDATE()) AS month_end,
+        -- 本月处方数量
+        (SELECT COUNT(DISTINCT prescription_no) FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND prescription_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthly_prescription_count,
+        -- 本月处方付数
+        (SELECT SUM(pairs) FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND prescription_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthly_prescription_pairs,
+
+        -- 本月处方总金额
+        (SELECT SUM(total_amount) FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND prescription_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthly_prescription_amount,
+        -- 本月合作医疗机构数量
+        (SELECT COUNT(DISTINCT hospital_code) FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND prescription_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthly_hospital_count
+
+    </select>
+
+    <select id="getTongBi" resultType="java.util.Map">
+        SELECT
+        c.hospital_code,
+        c.hospital_name,
+        c.current_month_prescription_count,
+        COALESCE(p.previous_month_prescription_count, 0) AS previous_month_prescription_count,
+        (c.current_month_prescription_count - COALESCE(p.previous_month_prescription_count, 0)) AS prescription_count_difference
+        FROM
+        (SELECT
+        hospital_code,
+        hospital_name,
+        COUNT(DISTINCT prescription_no) AS current_month_prescription_count
+        FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND prescription_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)
+        AND hospital_code IS NOT NULL
+        GROUP BY hospital_code, hospital_name) c
+        LEFT JOIN
+        (SELECT
+        hospital_code,
+        hospital_name,
+        COUNT(DISTINCT prescription_no) AS previous_month_prescription_count
+        FROM dec_prescription_detail
+        WHERE prescription_time >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)
+        AND prescription_time &lt; DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND hospital_code IS NOT NULL
+        GROUP BY hospital_code, hospital_name) p
+        ON c.hospital_code = p.hospital_code
+        ORDER BY c.current_month_prescription_count DESC;
+    </select>
+    <select id="selectDecPrescriptionTody" resultType="com.ruoyi.dec.domain.vo.DecPrescriptionDetailVo">
+        SELECT
+        id,
+        prescription_no,
+        medical_record_no,
+        prescription_time,
+        prescription_type,
+        hospital_code,
+        hospital_name,
+        patient_name,
+        patient_age,
+        patient_sex,
+        dept_name,
+        usemethod,
+        pairs,
+        frequency,
+        usequantity,
+        process_type,
+        decoction_plan,
+        take_mode,
+        isdaijian,
+        delivery_mode,
+        current_status_name,
+        realtime_status,
+        total_amount
+        FROM
+        dec_prescription_detail
+        WHERE
+        prescription_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        AND prescription_time &lt; DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        ORDER BY
+        prescription_time DESC;
+    </select>
+
+</mapper>

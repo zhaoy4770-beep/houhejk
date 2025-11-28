@@ -1,0 +1,117 @@
+package com.ruoyi.dec.domain;
+
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import java.io.Serializable;
+import java.util.Date;
+import java.math.BigDecimal;
+
+import com.ruoyi.common.core.domain.BaseEntity;
+
+/**
+ * 用户收货地址对象 dec_user_receive_address
+ *
+ * @author ruoyi
+ * @date 2024-10-08
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@TableName("dec_user_receive_address")
+public class DecUserReceiveAddress extends BaseEntity {
+
+    private static final long serialVersionUID=1L;
+
+    /**
+     * id
+     */
+    @TableId(value = "id")
+    private Long id;
+    /**
+     * 用户id
+     */
+    private Long userId;
+    /**
+     * 收货人名称
+     */
+    private String name;
+    /**
+     * 收货人手机号
+     */
+    private String phoneNumber;
+    /**
+     * 是否为默认
+     */
+    private Long defaultStatus;
+    /**
+     * 邮政编码
+     */
+    private String postCode;
+    /**
+     * 省份/直辖市
+     */
+    private String province;
+    /**
+     * 城市
+     */
+    private String city;
+    /**
+     * 区
+     */
+    private String region;
+    /**
+     * 行政区划
+     */
+    private String cantCode;
+    /**
+     * 详细地址(街道)
+     */
+    private String detailAddress;
+    /**
+     * 备注
+     */
+    private String remarks;
+    /**
+     * 处方号
+     */
+    private String prescriptionNo;
+    /**
+     * 订单号
+     */
+    private String ordercode;
+
+    /**
+     * 快递费用
+     */
+    private String expressfee;
+    /**
+     * 快递状态
+     */
+    private String shippingstatus;
+    /**
+     * 快递单号
+     */
+    private String serialno;
+
+    /**
+     * 运单号
+     */
+    private String waybillNo;
+
+    /**
+     * 发货方式  ems：邮政 ，sf顺丰 ， tc同城
+     * */
+    private String deliveryMethod;
+
+    /**
+     * 发货人
+     * */
+    private String shipper;
+
+    /**
+     * 发货时间
+     * */
+    private Date deliveryTime;
+
+
+}

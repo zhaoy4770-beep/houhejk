@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecInventoryMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecInventory" id="DecInventoryResult">
+        <result property="id" column="id"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="drugPlace" column="drug_place"/>
+        <result property="batchNumber" column="batch_number"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="drugAmount" column="drug_amount"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="drugSupplier" column="drug_supplier"/>
+        <result property="drugProducer" column="drug_producer"/>
+        <result property="drugOrigin" column="drug_origin"/>
+        <result property="inventoryMaximum" column="inventory_maximum"/>
+        <result property="inventoryMinimal" column="inventory_minimal"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="drugInfoId" column="drug_info_id"/>
+        <result property="drugSellingPrice" column="drug_selling_price"/>
+        <result property="drugSechengPrice" column="drug_seching_price"/>
+        <result property="pinyin" column="pinyin"/>
+        <result property="status" column="status"/>
+        <result property="warehouseType" column="warehouse_type"/>
+
+    </resultMap>
+    <select id="hospitalInventoryMap" resultType="map">
+        SELECT ii.hospital_code as  hospitalCode, ii.drug_code AS drugCode,ii.drug_name  AS drugName,in_amount as totalInAmount ,prescription_out_amount as prescriptionOutAmount ,non_prescription_out_amount as nonPrescriptionOutAmount
+        ,
+        COALESCE (  prescription_out_amount , 0 )+ COALESCE (  non_prescription_out_amount , 0 ) AS totalOutAmount,
+        COALESCE ( in_amount , 0 ) - COALESCE (  prescription_out_amount , 0 ) - COALESCE ( non_prescription_out_amount , 0 ) AS currentInventory
+        from (
+
+        SELECT i.hospital_code, i.drug_code, i.drug_name, SUM(i.drug_amount) AS in_amount FROM dec_in_warehouse i WHERE i.hospital_code IS NOT NULL AND i.drug_code IS NOT NULL GROUP BY i.hospital_code, i.drug_code, i.drug_name
+
+        )ii
+
+        left join (
+
+        SELECT p.hospital_code, o.drug_code, o.drug_name, SUM(o.drug_amount) AS prescription_out_amount FROM dec_out_warehouse o JOIN dec_prescription_detail p ON o.prescription_detail_id = p.id WHERE o.outbound_type = '1' AND p.hospital_code IS NOT NULL AND o.drug_code IS NOT NULL GROUP BY p.hospital_code, o.drug_code, o.drug_name
+
+        ) pp on ii.drug_code=pp.drug_code  and pp.hospital_code=ii.hospital_code
+        LEFT JOIN (
+
+        SELECT o.hospital_code, o.drug_code, o.drug_name, SUM(o.drug_amount) AS non_prescription_out_amount FROM dec_out_warehouse o WHERE o.outbound_type = '0' AND o.hospital_code IS NOT NULL AND o.drug_code IS NOT NULL GROUP BY o.hospital_code, o.drug_code, o.drug_name
+
+
+        ) oo on pp.drug_code=oo.drug_code and pp.hospital_code=oo.hospital_code
+
+        <where>
+            <if test="hospitalCode != null and hospitalCode != ''">
+                AND pp.hospital_code = #{hospitalCode}
+            </if>
+            <if test="drugName != null and drugName != ''">
+                AND pp.drug_name = #{drugName}
+            </if>
+
+
+            <if test="sxxstatus != null and sxxstatus != ''">
+                <choose>
+                    <when test="sxxstatus == 1">
+                        AND (COALESCE(in_amount, 0) - COALESCE(prescription_out_amount, 0) - COALESCE(non_prescription_out_amount, 0)) >= 0
+                    </when>
+                    <when test="sxxstatus == 2">
+                        AND (COALESCE(in_amount, 0) - COALESCE(prescription_out_amount, 0) - COALESCE(non_prescription_out_amount, 0)) &lt; 0
+                    </when>
+                </choose>
+            </if>
+        </where>
+        <if test="params != null and !params.isEmpty()">
+            <choose>
+                <when test="params.orderByColumn == 'current_inventory'">
+                    ORDER BY COALESCE(MAX(in_amount), 0) - COALESCE(MAX(prescription_out_amount), 0) - COALESCE(MAX(non_prescription_out_amount), 0) ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'total_out_amount'">
+                    ORDER BY COALESCE(MAX(prescription_out_amount), 0)+ COALESCE(MAX(non_prescription_out_amount), 0) ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'total_in_amount'">
+                    ORDER BY 	in_amount   ${params.isAsc}
+                </when>
+                <otherwise>
+                    ORDER BY drugCode ASC
+                </otherwise>
+            </choose>
+            LIMIT #{params.pageNum}, #{params.pageSize}
+        </if>
+    </select>
+    <select id="hospitalInventoryCount" resultType="long">
+        SELECT
+        count(1)
+        FROM
+        (
+        SELECT
+        i.hospital_code,
+        i.drug_code,
+        i.drug_name,
+        SUM( i.drug_amount ) AS in_amount
+        FROM
+        dec_in_warehouse i
+        WHERE
+        i.hospital_code IS NOT NULL
+        AND i.drug_code IS NOT NULL
+        GROUP BY
+        i.hospital_code,
+        i.drug_code,
+        i.drug_name
+        ) ii
+        LEFT JOIN (
+        SELECT
+        p.hospital_code,
+        o.drug_code,
+        o.drug_name,
+        SUM( o.drug_amount ) AS prescription_out_amount
+        FROM
+        dec_out_warehouse o
+        JOIN dec_prescription_detail p ON o.prescription_detail_id = p.id
+        WHERE
+        o.outbound_type = '1'
+        AND p.hospital_code IS NOT NULL
+        AND o.drug_code IS NOT NULL
+        GROUP BY
+        p.hospital_code,
+        o.drug_code,
+        o.drug_name
+        ) pp ON ii.drug_code = pp.drug_code
+        AND pp.hospital_code = ii.hospital_code
+        LEFT JOIN (
+        SELECT
+        o.hospital_code,
+        o.drug_code,
+        o.drug_name,
+        SUM( o.drug_amount ) AS non_prescription_out_amount
+        FROM
+        dec_out_warehouse o
+        WHERE
+        o.outbound_type = '0'
+        AND o.hospital_code IS NOT NULL
+        AND o.drug_code IS NOT NULL
+        GROUP BY
+        o.hospital_code,
+        o.drug_code,
+        o.drug_name
+        ) oo ON pp.drug_code = oo.drug_code
+        AND pp.hospital_code = oo.hospital_code
+        <where>
+
+                <if test="hospitalCode != null and hospitalCode != ''">
+                    AND pp.hospital_code = #{hospitalCode}
+                </if>
+                <if test="drugName != null and drugName != ''">
+                    AND pp.drug_name = #{drugName}
+                </if>
+                <if test="sxxstatus != null and sxxstatus != ''">
+                    <choose>
+                        <when test="sxxstatus == 1">
+                            AND (COALESCE(in_amount, 0) - COALESCE(prescription_out_amount, 0) - COALESCE(non_prescription_out_amount, 0)) >= 0
+                        </when>
+                        <when test="sxxstatus == 2">
+                            AND (COALESCE(in_amount, 0) - COALESCE(prescription_out_amount, 0) - COALESCE(non_prescription_out_amount, 0)) &lt; 0
+                        </when>
+                    </choose>
+                </if>
+            </where>
+
+
+
+
+    </select>
+    <select id="inventoryCount" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT
+        inv.drug_name AS drugName,
+        inv.drug_code AS drugCode,
+        inv.drug_specifications AS drugSpecifications,
+        inv.drug_place AS drugPlace,
+        inv.drug_unit AS drugUnit,
+        inv.drug_selling_price AS drugSellingPrice,
+        COALESCE(inv.drug_amount, 0) AS drugAmount,
+        COALESCE(ibs.drug_amount, 0) AS historicalInventory,
+        COALESCE(obs.drug_amount, 0) AS historicalOutbound,
+        COALESCE(obs.non_prescription_amount, 0) AS historicalNOutbound,
+        COALESCE(obs.prescription_amount, 0) AS historicalPOutbound,
+        COALESCE(obs_current.drug_amount, 0) AS currentOutbound,
+        COALESCE(obs_current.non_prescription_amount, 0) AS currentNOutbound,
+        COALESCE(obs_current.prescription_amount, 0) AS currentPOutbound,
+        COALESCE(iw.drug_amount, 0) AS currentInventory,
+        <!-- 处方出库总量（仅当 warehouseType=2 时生效） -->
+        CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END AS prescriptionOutbound,
+        <!-- 处方差异计算 -->
+        (
+        CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END
+        -
+        (
+        CASE
+        WHEN #{endTime} IS NULL AND #{beginTime} IS NULL THEN COALESCE(obs_all.prescription_amount, 0)
+        WHEN #{endTime} IS NULL OR #{beginTime} IS NOT NULL THEN 0
+        ELSE COALESCE(obs_all.prescription_amount, 0)
+        END
+        + COALESCE(obs_current_all.prescription_amount, 0)
+        )
+        ) AS prescriptionDifference,
+        <!-- 剩余库存 = 历史库存 - 历史出库量 -->
+        (COALESCE(ibs.drug_amount, 0) - COALESCE(obs.drug_amount, 0)) AS surplusInventory,
+        <!-- 库存差异 = 当前库存 - (历史库存 - 历史出库量 + (当前库存 - 当前出库量)) -->
+        (
+        COALESCE(inv.drug_amount, 0)
+        - (
+        COALESCE(ibs.drug_amount, 0)
+        - COALESCE(obs.drug_amount, 0)
+        + (COALESCE(iw.drug_amount, 0) - COALESCE(obs_current.drug_amount, 0))
+        )
+        ) AS inventoryDiscrepancy
+        FROM
+        <if test="endTime != null and endTime != ''">
+            dec_inventory_bak inv
+        </if>
+        <if test="endTime == null or endTime == ''">
+            dec_inventory inv
+        </if>
+        JOIN dec_drug_info ddi ON CONVERT(ddi.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4)
+        LEFT JOIN (
+        <!-- 处方出库统计子查询 -->
+        SELECT
+        dpd.drug_code,
+        SUM(dpd.drug_amount * dpd2.pairs) AS totalOutboundAmount,
+        SUM(CASE WHEN dpd2.prescription_type = '0' THEN dpd.drug_amount * dpd2.pairs ELSE 0 END) AS inpatientOutbound,
+        SUM(CASE WHEN dpd2.prescription_type = '1' THEN dpd.drug_amount * dpd2.pairs ELSE 0 END) AS outpatientOutbound,
+        COUNT(DISTINCT dpd2.id) AS prescriptionCount,
+        MIN(dpd2.update_time) AS firstOutboundTime,
+        MAX(dpd2.update_time) AS lastOutboundTime,
+        MAX(dpd.drug_amount) AS maxDrugAmount
+        FROM
+        dec_prescription_drug dpd
+        JOIN dec_prescription_detail dpd2 ON dpd.prescription_detail_id = dpd2.id
+        JOIN (
+        SELECT
+        prescription_detail_id,
+        MAX(update_time) AS latest_update_time
+        FROM
+        dec_prescription_status
+        WHERE
+        current_status_code = 'examine_pass'
+        GROUP BY
+        prescription_detail_id
+        ) dps_latest ON dpd2.id = dps_latest.prescription_detail_id
+        WHERE 1=1
+        <if test="beginTime != null and beginTime != ''">
+            <if test="endTime != null and endTime != ''">
+                AND DATE(dpd2.update_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+            </if>
+            <if test="endTime == null or endTime == ''">
+                AND DATE(dpd2.update_time) BETWEEN DATE(#{beginTime}) AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+            </if>
+        </if>
+        GROUP BY dpd.drug_code
+        ) p ON CONVERT(p.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4)
+        LEFT JOIN (
+        <!-- 历史入库统计 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_in_warehouse
+        WHERE del_flag = 0 AND (in_status = 4 OR in_status IS NULL)
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE(update_time) &lt; DATE(#{beginTime})
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(update_time) &lt; DATE(CURDATE())
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) ibs ON CONVERT(ibs.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND ibs.warehouse_type = inv.warehouse_type
+        LEFT JOIN (
+        <!-- 历史出库统计 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(CASE WHEN outbound_type = 0 THEN drug_amount ELSE 0 END) AS non_prescription_amount,
+        SUM(CASE WHEN outbound_type = 1 THEN drug_amount ELSE 0 END) AS prescription_amount,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_out_warehouse
+        WHERE 1=1
+            AND back_type = 0
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE(create_time) &lt; DATE(#{beginTime})
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(create_time) &lt; DATE(CURDATE())
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) obs ON CONVERT(obs.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND obs.warehouse_type = inv.warehouse_type
+        LEFT JOIN (
+        <!-- 当前期间出库统计 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(CASE WHEN outbound_type = 0 THEN drug_amount ELSE 0 END) AS non_prescription_amount,
+        SUM(CASE WHEN outbound_type = 1 THEN drug_amount ELSE 0 END) AS prescription_amount,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_out_warehouse
+        WHERE 1=1
+            AND back_type = 0
+        <if test="beginTime != null and beginTime != ''">
+            <if test="endTime != null and endTime != ''">
+                AND DATE(create_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+            </if>
+            <if test="endTime == null or endTime == ''">
+                AND DATE(create_time) BETWEEN DATE(#{beginTime}) AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+            </if>
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(create_time) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) obs_current ON CONVERT(obs_current.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND obs_current.warehouse_type = inv.warehouse_type
+        LEFT JOIN (
+        <!-- 历史出库统计全部 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(CASE WHEN outbound_type = 0 THEN drug_amount ELSE 0 END) AS non_prescription_amount,
+        SUM(CASE WHEN outbound_type = 1 THEN drug_amount ELSE 0 END) AS prescription_amount,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_out_warehouse
+        WHERE 1=1
+--         AND back_type = 0
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE(create_time) &lt; DATE(#{beginTime})
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(create_time) &lt; DATE(CURDATE())
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) obs_all ON CONVERT(obs_all.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND obs_all.warehouse_type = inv.warehouse_type
+        LEFT JOIN (
+        <!-- 当前期间出库统计全部 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(CASE WHEN outbound_type = 0 THEN drug_amount ELSE 0 END) AS non_prescription_amount,
+        SUM(CASE WHEN outbound_type = 1 THEN drug_amount ELSE 0 END) AS prescription_amount,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_out_warehouse
+        WHERE 1=1
+--         AND back_type = 0
+        <if test="beginTime != null and beginTime != ''">
+            <if test="endTime != null and endTime != ''">
+                AND DATE(create_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+            </if>
+            <if test="endTime == null or endTime == ''">
+                AND DATE(create_time) BETWEEN DATE(#{beginTime}) AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+            </if>
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(create_time) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) obs_current_all ON CONVERT(obs_current_all.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND obs_current_all.warehouse_type = inv.warehouse_type
+
+        LEFT JOIN (
+        <!-- 当前期间入库统计 -->
+        SELECT
+        drug_code,
+        warehouse_type,
+        SUM(drug_amount) AS drug_amount
+        FROM dec_in_warehouse
+        WHERE del_flag = 0 AND (in_status = 4 OR in_status IS NULL)
+        <if test="beginTime != null and beginTime != ''">
+            <if test="endTime != null and endTime != ''">
+                AND DATE(update_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+            </if>
+            <if test="endTime == null or endTime == ''">
+                AND DATE(update_time) BETWEEN DATE(#{beginTime}) AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+            </if>
+        </if>
+        <if test="beginTime == null or beginTime == ''">
+            AND DATE(update_time) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        </if>
+        GROUP BY drug_code, warehouse_type
+        ) iw ON CONVERT(iw.drug_code USING utf8mb4) = CONVERT(inv.drug_code USING utf8mb4) AND iw.warehouse_type = inv.warehouse_type
+        WHERE
+        ddi.status = 0
+        AND ddi.del_flag = 0
+        AND inv.del_flag = 0
+        AND inv.warehouse_type = #{warehouseType}
+        <if test="endTime != null and endTime != ''">
+            AND DATE(inv.bak_date) = DATE(#{endTime})
+        </if>
+        <if test="drugName != null and drugName != ''">
+            AND inv.drug_name LIKE CONCAT('%', #{drugName}, '%')
+        </if>
+        <if test="pinyin != null and pinyin != ''">
+            AND inv.pinyin LIKE CONCAT('%', #{pinyin}, '%')
+        </if>
+        <if test="inventoryDiscrepancy != null and inventoryDiscrepancy != ''">
+            <choose>
+                <when test="inventoryDiscrepancy == 1">
+                    AND (COALESCE(inv.drug_amount, 0) - (COALESCE(ibs.drug_amount, 0) - COALESCE(obs.drug_amount, 0) +
+                    (COALESCE(iw.drug_amount, 0) - COALESCE(obs_current.drug_amount, 0)))) = 0
+                </when>
+                <when test="inventoryDiscrepancy == 2">
+                    AND (COALESCE(inv.drug_amount, 0) - (COALESCE(ibs.drug_amount, 0) - COALESCE(obs.drug_amount, 0) +
+                    (COALESCE(iw.drug_amount, 0) - COALESCE(obs_current.drug_amount, 0)))) != 0
+                </when>
+                <when test="inventoryDiscrepancy == 3">
+                    AND (COALESCE(inv.drug_amount, 0) - (COALESCE(ibs.drug_amount, 0) - COALESCE(obs.drug_amount, 0) +
+                    (COALESCE(iw.drug_amount, 0) - COALESCE(obs_current.drug_amount, 0)))) &lt; 0
+                </when>
+                <when test="inventoryDiscrepancy == 4">
+                    AND (COALESCE(inv.drug_amount, 0) - (COALESCE(ibs.drug_amount, 0) - COALESCE(obs.drug_amount, 0) +
+                    (COALESCE(iw.drug_amount, 0) - COALESCE(obs_current.drug_amount, 0)))) > 0
+                </when>
+            </choose>
+        </if>
+        <if test="prescriptionDifference != null and prescriptionDifference != ''">
+            <choose>
+                <when test="prescriptionDifference == 1">
+                    AND (
+                    CASE
+                    WHEN #{endTime} IS NULL AND #{beginTime} IS NULL THEN COALESCE(obs_all.prescription_amount, 0)
+                    WHEN #{endTime} IS NULL OR #{beginTime} IS NOT NULL THEN 0
+                    ELSE COALESCE(obs_all.prescription_amount, 0)
+                    END
+                    + COALESCE(obs_current_all.prescription_amount, 0)
+                    - CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END
+                    ) = 0
+                </when>
+                <when test="prescriptionDifference == 2">
+                    AND (
+                    CASE
+                    WHEN #{endTime} IS NULL AND #{beginTime} IS NULL THEN COALESCE(obs_all.prescription_amount, 0)
+                    WHEN #{endTime} IS NULL OR #{beginTime} IS NOT NULL THEN 0
+                    ELSE COALESCE(obs_all.prescription_amount, 0)
+                    END
+                    + COALESCE(obs_current_all.prescription_amount, 0)
+                    - CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END
+                    ) != 0
+                </when>
+                <when test="prescriptionDifference == 3">
+                    AND (
+                    CASE
+                    WHEN #{endTime} IS NULL AND #{beginTime} IS NULL THEN COALESCE(obs_all.prescription_amount, 0)
+                    WHEN #{endTime} IS NULL OR #{beginTime} IS NOT NULL THEN 0
+                    ELSE COALESCE(obs_all.prescription_amount, 0)
+                    END
+                    + COALESCE(obs_current_all.prescription_amount, 0)
+                    - CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END
+                    ) > 0
+                </when>
+                <when test="prescriptionDifference == 4">
+                    AND (
+                    CASE
+                    WHEN #{endTime} IS NULL AND #{beginTime} IS NULL THEN COALESCE(obs_all.prescription_amount, 0)
+                    WHEN #{endTime} IS NULL OR #{beginTime} IS NOT NULL THEN 0
+                    ELSE COALESCE(obs_all.prescription_amount, 0)
+                    END
+                    + COALESCE(obs_current_all.prescription_amount, 0)
+                    - CASE WHEN #{warehouseType} = 2 THEN COALESCE(p.totalOutboundAmount, 0) ELSE 0 END
+                    ) &lt; 0
+                </when>
+            </choose>
+        </if>
+        GROUP BY
+        inv.drug_code,
+        inv.drug_name,
+        ddi.drug_code,
+        inv.drug_amount,
+        inv.drug_specifications,
+        inv.drug_place,
+        inv.drug_unit,
+        inv.drug_selling_price,
+        ibs.drug_amount,
+        obs.drug_amount,
+        obs.non_prescription_amount,
+        obs.prescription_amount,
+        obs_all.prescription_amount,
+        obs_current.drug_amount,
+        obs_current.non_prescription_amount,
+        obs_current.prescription_amount,
+        obs_current_all.prescription_amount,
+        iw.drug_amount,
+        p.totalOutboundAmount,
+        p.inpatientOutbound,
+        p.outpatientOutbound,
+        p.prescriptionCount,
+        p.firstOutboundTime,
+        p.lastOutboundTime
+        <if test="params != null and !params.isEmpty()">
+            <choose>
+                <when test="params.orderByColumn == 'inventory_discrepancy'">
+                    ORDER BY inventoryDiscrepancy ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'prescription_difference'">
+                    ORDER BY prescriptionDifference ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'prescription_outbound'">
+                    ORDER BY prescriptionOutbound ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn != null and params.orderByColumn != ''">
+                    ORDER BY inv.${params.orderByColumn} ${params.isAsc}
+                </when>
+                <otherwise>
+                    ORDER BY inventoryDiscrepancy ASC
+                </otherwise>
+            </choose>
+            LIMIT #{params.pageNum}, #{params.pageSize}
+        </if>
+    </select>
+
+
+</mapper>

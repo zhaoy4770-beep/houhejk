@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.ExternalDrugDictMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.ExternalDrugDict" id="ExternalDrugDictResult">
+        <result property="id" column="id"/>
+        <result property="hospitalId" column="hospital_id"/>
+        <result property="classifyCode" column="classify_code"/>
+        <result property="drugType" column="drug_type"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="py" column="py"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="nationalCode" column="national_code"/>
+        <result property="spec" column="spec"/>
+        <result property="minPackQuantity" column="min_pack_quantity"/>
+        <result property="minPackUnit" column="min_pack_unit"/>
+        <result property="manufacturer" column="manufacturer"/>
+        <result property="drugUsage" column="drug_usage"/>
+        <result property="dosage" column="dosage"/>
+        <result property="minDosage" column="min_dosage"/>
+        <result property="maxDosage" column="max_dosage"/>
+        <result property="unit" column="unit"/>
+        <result property="price" column="price"/>
+        <result property="cost" column="cost"/>
+        <result property="stock" column="stock"/>
+        <result property="stockWarnValue" column="stock_warn_value"/>
+        <result property="status" column="status"/>
+        <result property="insuranceInfo" column="insurance_info"/>
+    </resultMap>
+
+
+<!-- 动态插入 -->
+<insert id="insertExternalDrugDict" parameterType="ExternalDrugDict" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO external_drug_dict
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+        <if test="id != null">id,</if>
+        <if test="hospitalId != null">hospital_id,</if>
+        <if test="classifyCode != null">classify_code,</if>
+        <if test="drugType != null">drug_type,</if>
+        <if test="drugName != null">drug_name,</if>
+        <if test="py != null">py,</if>
+        <if test="drugCode != null">drug_code,</if>
+        <if test="nationalCode != null">national_code,</if>
+        <if test="spec != null">spec,</if>
+        <if test="minPackQuantity != null">min_pack_quantity,</if>
+        <if test="minPackUnit != null">min_pack_unit,</if>
+        <if test="manufacturer != null">manufacturer,</if>
+        <if test="drugUsage != null">drug_usage,</if>
+        <if test="dosage != null">dosage,</if>
+        <if test="minDosage != null">min_dosage,</if>
+        <if test="maxDosage != null">max_dosage,</if>
+        <if test="unit != null">unit,</if>
+        <if test="price != null">price,</if>
+        <if test="cost != null">cost,</if>
+        <if test="stock != null">stock,</if>
+        <if test="stockWarnValue != null">stock_warn_value,</if>
+        <if test="status != null">status,</if>
+        <if test="insuranceInfo != null">insurance_info,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+        <if test="id != null">#{id},</if>
+        <if test="hospitalId != null">#{hospitalId},</if>
+        <if test="classifyCode != null">#{classifyCode},</if>
+        <if test="drugType != null">#{drugType},</if>
+        <if test="drugName != null">#{drugName},</if>
+        <if test="py != null">#{py},</if>
+        <if test="drugCode != null">#{drugCode},</if>
+        <if test="nationalCode != null">#{nationalCode},</if>
+        <if test="spec != null">#{spec},</if>
+        <if test="minPackQuantity != null">#{minPackQuantity},</if>
+        <if test="minPackUnit != null">#{minPackUnit},</if>
+        <if test="manufacturer != null">#{manufacturer},</if>
+        <if test="drugUsage != null">#{drugUsage},</if>
+        <if test="dosage != null">#{dosage},</if>
+        <if test="minDosage != null">#{minDosage},</if>
+        <if test="maxDosage != null">#{maxDosage},</if>
+        <if test="unit != null">#{unit},</if>
+        <if test="price != null">#{price},</if>
+        <if test="cost != null">#{cost},</if>
+        <if test="stock != null">#{stock},</if>
+        <if test="stockWarnValue != null">#{stockWarnValue},</if>
+        <if test="status != null">#{status},</if>
+        <if test="insuranceInfo != null">#{insuranceInfo},</if>
+    </trim>
+</insert>
+
+<!-- 动态更新 -->
+<update id="updateExternalDrugDict" parameterType="ExternalDrugDict">
+    UPDATE external_drug_dict
+    <set>
+        <if test="hospitalId != null">hospital_id = #{hospitalId},</if>
+        <if test="classifyCode != null">classify_code = #{classifyCode},</if>
+        <if test="drugType != null">drug_type = #{drugType},</if>
+        <if test="drugName != null">drug_name = #{drugName},</if>
+        <if test="py != null">py = #{py},</if>
+        <if test="drugCode != null">drug_code = #{drugCode},</if>
+        <if test="nationalCode != null">national_code = #{nationalCode},</if>
+        <if test="spec != null">spec = #{spec},</if>
+        <if test="minPackQuantity != null">min_pack_quantity = #{minPackQuantity},</if>
+        <if test="minPackUnit != null">min_pack_unit = #{minPackUnit},</if>
+        <if test="manufacturer != null">manufacturer = #{manufacturer},</if>
+        <if test="drugUsage != null">drug_usage = #{drugUsage},</if>
+        <if test="dosage != null">dosage = #{dosage},</if>
+        <if test="minDosage != null">min_dosage = #{minDosage},</if>
+        <if test="maxDosage != null">max_dosage = #{maxDosage},</if>
+        <if test="unit != null">unit = #{unit},</if>
+        <if test="price != null">price = #{price},</if>
+        <if test="cost != null">cost = #{cost},</if>
+        <if test="stock != null">stock = #{stock},</if>
+        <if test="stockWarnValue != null">stock_warn_value = #{stockWarnValue},</if>
+        <if test="status != null">status = #{status},</if>
+        <if test="insuranceInfo != null">insurance_info = #{insuranceInfo},</if>
+    </set>
+    <where>
+        <if test="id != null">AND id = #{id}</if>
+        <if test="drugCode != null and drugCode != ''">AND drug_code = #{drugCode}</if>
+    </where>
+</update>
+
+    <!-- 根据ID删除药品字典 -->
+    <delete id="deleteExternalDrugDictById" parameterType="Long">
+        DELETE FROM external_drug_dict WHERE id = #{id}
+    </delete>
+
+    <!-- 动态查询列表 -->
+    <select id="selectExternalDrugDictList" parameterType="ExternalDrugDict" resultMap="ExternalDrugDictResult">
+        SELECT id, hospital_id, classify_code, drug_type,
+        drug_name, py, drug_code, national_code,
+        spec, min_pack_quantity, min_pack_unit,
+        manufacturer, drug_usage, dosage,
+        min_dosage, max_dosage, unit,
+        price, cost, stock,
+        stock_warn_value, status, insurance_info
+        FROM external_drug_dict
+        <where>
+            <if test="id != null">AND id = #{id}</if>
+            <if test="hospitalId != null">AND hospital_id = #{hospitalId}</if>
+            <if test="classifyCode != null and classifyCode != ''">AND classify_code = #{classifyCode}</if>
+            <if test="drugType != null and drugType != ''">AND drug_type = #{drugType}</if>
+            <if test="drugName != null and drugName != ''">AND drug_name LIKE CONCAT('%', #{drugName}, '%')</if>
+            <if test="py != null and py != ''">AND py LIKE CONCAT('%', #{py}, '%')</if>
+            <if test="drugCode != null and drugCode != ''">AND drug_code = #{drugCode}</if>
+            <if test="nationalCode != null and nationalCode != ''">AND national_code = #{nationalCode}</if>
+            <if test="spec != null and spec != ''">AND spec = #{spec}</if>
+            <if test="minPackQuantity != null">AND min_pack_quantity = #{minPackQuantity}</if>
+            <if test="minPackUnit != null and minPackUnit != ''">AND min_pack_unit = #{minPackUnit}</if>
+            <if test="manufacturer != null and manufacturer != ''">AND manufacturer LIKE CONCAT('%', #{manufacturer}, '%')</if>
+            <if test="drugUsage != null and drugUsage != ''">AND drug_usage = #{drugUsage}</if>
+            <if test="dosage != null">AND dosage = #{dosage}</if>
+            <if test="minDosage != null">AND min_dosage = #{minDosage}</if>
+            <if test="maxDosage != null">AND max_dosage = #{maxDosage}</if>
+            <if test="unit != null and unit != ''">AND unit = #{unit}</if>
+            <if test="price != null">AND price = #{price}</if>
+            <if test="cost != null">AND cost = #{cost}</if>
+            <if test="stock != null">AND stock = #{stock}</if>
+            <if test="stockWarnValue != null">AND stock_warn_value = #{stockWarnValue}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="insuranceInfo != null and insuranceInfo != ''">AND insurance_info = #{insuranceInfo}</if>
+        </where>
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectExternalDrugDictByIdslave"   parameterType="ExternalDrugDict" resultMap="ExternalDrugDictResult">
+        SELECT id, hospital_id, classify_code, drug_type,
+               drug_name, py, drug_code, national_code,
+               spec, min_pack_quantity, min_pack_unit,
+               manufacturer, drug_usage, dosage,
+               min_dosage, max_dosage, unit,
+               price, cost, stock,
+               stock_warn_value, status, insurance_info
+        FROM external_drug_dict
+        <where>
+        <if test="drugCode != null and drugCode != ''">AND drug_code = #{drugCode}</if>
+        </where>
+    </select>
+
+</mapper>

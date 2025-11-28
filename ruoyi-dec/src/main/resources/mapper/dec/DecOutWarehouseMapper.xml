@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecOutWarehouseMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecOutWarehouse" id="DecOutWarehouseResult">
+        <result property="id" column="id"/>
+        <result property="pinyin" column="pinyin"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="drugSellingPrice" column="drug_selling_price"/>
+        <result property="drugSechengPrice" column="drug_secheng_price"/>
+        <result property="drugAmount" column="drug_amount"/>
+        <result property="outboundType" column="outbound_type"/>
+        <result property="outboundRemark" column="outbound_remark"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="prescriptionDetailId" column="prescription_detail_id"/>
+        <result property="drugInfoId" column="drug_info_id"/>
+        <result property="inventoryId" column="inventory_id"/>
+        <result property="warehouseType" column="warehouse_type"/>
+    </resultMap>
+    <select id="selectGroupedData" resultType="com.ruoyi.dec.domain.vo.DecOutWarehouseVo">
+        SELECT
+        <choose>
+            <when test="orderType != null and orderType != '' and orderType == '药材'">
+                COUNT(*) AS total_count,
+                drug_code,
+                MAX(pinyin) AS pinyin,
+                MAX(drug_name) AS drug_name,
+                MAX(drug_specifications) AS drug_specifications,
+                MAX(drug_unit) AS drug_unit,
+                MAX(drug_selling_price) AS drug_selling_price,
+                MAX(drug_secheng_price) AS drug_secheng_price,
+                MAX(drug_amount) AS drug_amount,
+                MAX(outbound_type) AS outbound_type,
+                MAX(prescription_detail_id) AS prescription_detail_id,
+                MAX(drug_info_id) AS drug_info_id,
+                MAX(inventory_id) AS inventory_id,
+                MAX(outbound_remark) AS outbound_remark,
+                MAX(warehouse_type) AS warehouse_type,
+                MAX(create_by) AS create_by,
+                MAX(create_time) AS create_time,
+                MAX(update_by) AS update_by,
+                MAX(update_time) AS update_time,
+                MAX(out_type) AS out_type,
+                MAX(hospital_code) AS hospital_code
+            </when>
+            <otherwise>
+                drug_code,
+                pinyin,
+                drug_name,
+                drug_specifications,
+                drug_unit,
+                drug_selling_price,
+                drug_secheng_price,
+                drug_amount,
+                outbound_type,
+                prescription_detail_id,
+                drug_info_id,
+                inventory_id,
+                outbound_remark,
+                warehouse_type,
+                create_by,
+                create_time,
+                update_by,
+                update_time,
+                out_type,
+                hospital_code
+            </otherwise>
+        </choose>
+        FROM
+        dec_out_warehouse
+        WHERE
+        (outbound_type = #{outboundType} AND warehouse_type = #{warehouseType})
+        <if test="drugCode != null and drugCode != ''">
+            AND drug_code = #{drugCode}
+        </if>
+        <if test="outType != null and outType != ''">
+            AND out_type = #{outType}
+        </if>
+        <if test="drugName != null and drugName != ''">
+            AND drug_name LIKE CONCAT('%', #{drugName}, '%')
+        </if>
+        <if test="pinyin != null and pinyin != ''">
+            AND pinyin LIKE CONCAT('%', #{pinyin}, '%')
+        </if>
+        <if test="beginTime != null and beginTime != '' and endTime != null and endTime != ''">
+            AND create_time BETWEEN #{beginTime} AND #{endTime}
+        </if>
+        <if test="orderType != null and orderType != '' and orderType == '药材'">
+            GROUP BY
+            drug_code
+        </if>
+        ORDER BY
+        create_time DESC
+        <if test="params != null and params.pageNum != null and params.pageSize != null">
+            LIMIT #{params.pageNum}, #{params.pageSize}
+        </if>
+
+
+    </select>
+
+
+</mapper>

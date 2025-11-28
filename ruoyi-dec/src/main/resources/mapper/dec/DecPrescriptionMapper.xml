@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescription" id="DecPrescriptionResult">
+        <result property="id" column="id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="receiveHospital" column="receive_hospital"/>
+        <result property="receiveSource" column="receive_source"/>
+        <result property="receiveStatus" column="receive_status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="receiveData1" column="receive_data1" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result property="receiveData2" column="receive_data2" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result property="receiveData3" column="receive_data3" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+    </resultMap>
+
+
+</mapper>

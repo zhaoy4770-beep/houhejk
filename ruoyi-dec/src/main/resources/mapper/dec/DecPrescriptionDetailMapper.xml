@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionDetailMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescriptionDetail" id="DecPrescriptionDetailResult">
+        <result property="id" column="id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="medicalRecordNo" column="medical_record_no"/>
+        <result property="hospitalName" column="hospital_name"/>
+        <result property="patientName" column="patient_name"/>
+        <result property="patientAge" column="patient_age"/>
+        <result property="patientSex" column="patient_sex"/>
+        <result property="patientPhone" column="patient_phone"/>
+        <result property="patientCardId" column="patient_card_id"/>
+        <result property="prescriptionTime" column="prescription_time"/>
+        <result property="doctorName" column="doctor_name"/>
+        <result property="diagName" column="diag_name"/>
+        <result property="usemethod" column="usemethod"/>
+        <result property="deptName" column="dept_name"/>
+        <result property="pairs" column="pairs"/>
+        <result property="frequency" column="frequency"/>
+        <result property="processType" column="process_type"/>
+        <result property="decoctionPlan" column="decoction_plan"/>
+        <result property="takeMode" column="take_mode"/>
+        <result property="usequantity" column="usequantity"/>
+        <result property="soakWater" column="soak_water"/>
+        <result property="soakTime" column="soak_time"/>
+        <result property="isdaijian" column="isdaijian"/>
+        <result property="deliveryMode" column="delivery_mode"/>
+        <result property="examineFeedback" column="examine_feedback"/>
+        <result property="addressId" column="address_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="recordcode" column="recordcode"/>
+        <result property="currentStatusName" column="current_status_name"/>
+        <result property="realtimeStatus" column="realtime_status"/>
+        <result property="device" column="device"/>
+        <result property="decoctMoney" column="decoct_money"/>
+        <result property="adjustMoney" column="adjust_money"/>
+        <result property="wesDiagCode" column="wes_diag_code"/>
+        <result property="wesDiagName" column="wes_diag_name"/>
+        <result property="prescriptionRemark" column="prescription_remark"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="visDocsign" column="vis_docsign"/>
+    </resultMap>
+
+    <select id="seladdresspeis"   parameterType="java.util.Map"   resultType="java.util.Map" >
+        SELECT * from dec_prescription_detail where delivery_mode='1'
+    </select>
+    <select id="selectDetailVoList" resultType="java.util.Map">
+        SELECT
+        <if test="groupName != null and groupName != '' and groupName == 'doctor'">
+            dpd.doctor_code,
+            MAX(dpd.doctor_name) AS doctorName,
+        </if>
+        <if test="groupName != null and groupName != '' and groupName == 'hospital'">
+            dpd.hospital_code,
+            MAX(dpd.hospital_name) AS hospitalName,
+        </if>
+        -- 1. 作废处方数量（COUNT）
+        COALESCE(COUNT(DISTINCT CASE WHEN (dpd.current_status_name = '作废' or dpd.current_status_name = '药房作废') THEN dpd.id END), 0) AS invalidPrescriptionCount,
+
+        -- 2. 作废付数（SUM pairs）
+        COALESCE(SUM(CASE WHEN (dpd.current_status_name = '作废' or dpd.current_status_name = '药房作废') THEN dpd.pairs ELSE 0 END), 0) AS invalidPairs,
+
+        -- 3. 作废金额（SUM total_amount）
+        COALESCE(SUM(CASE WHEN (dpd.current_status_name = '作废' or dpd.current_status_name = '药房作废') THEN dpd.total_amount ELSE 0 END), 0) AS invalidAmount,
+        -- 其他统计指标（原查询）
+        COALESCE(SUM(dpd.isdaijian = 1), 0) AS isdaijian,
+        COALESCE(SUM(IF(dpd.isdaijian = 1, dpd.daijian_pairs, 0)), 0) AS isdaijianSum,
+        COALESCE(SUM(dpd.decoct_money), 0) AS decoctMoney,
+        COALESCE(SUM(dpd.adjust_money), 0) AS adjustMoney,
+        COALESCE(SUM(dpd.adjust_money != 0), 0) AS adjust,
+        COALESCE(SUM(IF(dpd.adjust_money != 0, dpd.pairs, 0)), 0) AS adjustPairs,
+        COALESCE(SUM(dpd.total_amount), 0) AS totalAmount,
+        COALESCE(COUNT(dpd.id), 0) AS billingSum,
+        COALESCE(SUM(dpd.pairs), 0) AS pairs,
+        COALESCE(SUM(dpd.adjust_money + dpd.decoct_money), 0) AS serviceCharge,
+        COALESCE(SUM(dpd.total_amount - dpd.adjust_money - dpd.decoct_money), 0) AS amount,
+        COALESCE(SUM(di.drug_secheng_price), 0) AS drugSechengPrice
+        FROM
+        dec_prescription_detail dpd
+        LEFT JOIN (
+        SELECT
+        dp.prescription_detail_id,
+        SUM(di.drug_secheng_price * dp.drug_amount) AS drug_secheng_price
+        FROM
+        dec_inventory di
+        JOIN
+        dec_prescription_drug dp ON di.drug_code = dp.drug_code AND di.del_flag = 0
+        GROUP BY
+        dp.prescription_detail_id
+        ) di ON dpd.id = di.prescription_detail_id
+        WHERE
+        1 = 1
+        <if test="hospitalCode != null and hospitalCode != ''">
+            AND dpd.hospital_code = #{hospitalCode}
+        </if>
+        <if test="status != null and status != ''">
+            AND dpd.current_status_name = '作废'
+        </if>
+        <if test="type != null and type != ''">
+            <if test="type == 'DAY'">
+                AND DATE(dpd.prescription_time) = CURDATE()
+            </if>
+            <if test="type == 'WEEK'">
+                AND (dpd.prescription_time >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND dpd.prescription_time &lt; DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY))
+            </if>
+            <if test="type == 'MONTH'">
+                AND dpd.prescription_time >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND dpd.prescription_time &lt; DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
+            </if>
+            <if test="type == 'YEAR'">
+                AND dpd.prescription_time >= DATE_FORMAT(CURDATE(), '%Y-01-01')
+                AND dpd.prescription_time &lt; DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 YEAR), '%Y-01-01')
+            </if>
+        </if>
+        <if test="groupName != null and groupName != '' and groupName == 'doctor'">
+            GROUP BY dpd.doctor_code
+        </if>
+        <if test="groupName != null and groupName != '' and groupName == 'hospital'">
+            GROUP BY dpd.hospital_code
+        </if>
+        ORDER BY
+        billingSum DESC;
+    </select>
+    <select id="selectLog" resultType="java.lang.String">
+        select count(prescription_no) from dec_prescription_log
+        where prescription_id = #{id}
+    </select>
+
+    <select id="financialReconciliation" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT
+            dpd.hospital_code,
+            MAX(dpd.hospital_name) AS hospitalName,
+            SUM(IF(dpd.isdaijian = 1, 1, 0)) AS daijianAmount,
+            SUM(IF(dpd.isdaijian = 1, dpd.pairs, 0)) AS daijianPairs,
+            SUM(dpd.decoct_money) AS decoctMoney,
+            SUM(dpd.adjust_money) AS adjustMoney,
+            COUNT(*) AS totalAmount,
+            COALESCE(SUM(dpd.pairs), 0) AS totalPairs,
+            COALESCE(SUM(dpd.total_amount), 0) AS totalMoney,
+            COALESCE(SUM(dpd.total_amount), 0) - (SUM(dpd.decoct_money) + SUM(dpd.adjust_money)) AS medicinalMoney,
+            ROUND(SUM(di_sub.drug_money * dpd.pairs), 2) AS jicaiMoney,
+            ROUND((COALESCE(SUM(dpd.total_amount), 0) - (SUM(dpd.decoct_money) + SUM(dpd.adjust_money))) / 1.25, 2) AS drugSechengPrice,
+        COALESCE((
+                SELECT
+                    ROUND(SUM(dp_sub.drug_selling_price * dp_sub.drug_amount * dpd_sub.pairs), 2)
+                FROM
+                    dec_prescription_drug dp_sub
+                JOIN
+                    dec_prescription_detail dpd_sub ON dp_sub.prescription_detail_id = dpd_sub.id
+                WHERE
+                    dpd_sub.hospital_code = dpd.hospital_code
+                    AND dpd_sub.patient_name NOT LIKE '%测试%'
+                    <if test="doctorName != null and doctorName != ''">
+                        AND dpd_sub.doctor_name LIKE CONCAT('%', #{doctorName}, '%')
+                    </if>
+                    <if test="prescriptionStatus != null and prescriptionStatus != '' ">
+                        <if test="prescriptionStatus == 1">
+                            AND dpd_sub.current_status_name NOT IN ('药房作废', '作废')
+                        </if>
+                        <if test="prescriptionStatus == 2">
+                            AND dpd_sub.current_status_name IN ('药房作废', '作废')
+                        </if>
+
+                    </if>
+                    <if test="beginUpdateTime != null and beginUpdateTime != ''">
+                        AND
+                        EXISTS (
+                        SELECT 1
+                        FROM dec_out_warehouse DO
+                        WHERE DO.prescription_detail_id = dpd_sub.id
+                        AND DATE(DO.create_time) BETWEEN DATE(#{beginUpdateTime}) AND DATE(#{endUpdateTime})
+                        )</if>
+                    <if test="beginTime != null and beginTime != ''">
+                        AND DATE(dpd_sub.prescription_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+                    </if>
+                    <if test="prescriptionType != null and prescriptionType != '' ">
+                        AND dpd_sub.prescription_type = #{prescriptionType}
+                    </if>
+                    AND EXISTS (
+                    SELECT 1
+                    FROM dec_drug_info di
+                    WHERE di.drug_code = dp_sub.drug_code
+                    <if test="medicinalType != null and medicinalType !=''">
+                        AND di.drug_type = #{medicinalType}
+                    </if>
+                    )
+            ), 0) AS specificMedicinalMoney
+
+
+        FROM
+            dec_prescription_detail dpd
+        LEFT JOIN (
+            SELECT
+                dp.prescription_detail_id,
+                SUM(IF(di.drug_type = 5 OR di.drug_type = 6, dp.drug_selling_price * dp.drug_amount, 0)) AS drug_money
+            FROM
+                dec_prescription_drug dp
+            LEFT JOIN dec_drug_info di ON di.drug_code = dp.drug_code
+            GROUP BY
+                dp.prescription_detail_id
+        ) di_sub ON dpd.id = di_sub.prescription_detail_id
+    WHERE
+        patient_name NOT LIKE '%测试%'
+        <if test="beginUpdateTime != null and beginUpdateTime != ''">
+            AND
+            EXISTS (
+            SELECT 1
+            FROM dec_out_warehouse DO
+            WHERE DO.prescription_detail_id = dpd.id
+            AND DATE(DO.create_time) BETWEEN DATE(#{beginUpdateTime}) AND DATE(#{endUpdateTime})
+            )</if>
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE(prescription_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+        </if>
+        <if test="doctorName != null and doctorName != ''">
+            AND dpd.doctor_name LIKE CONCAT('%', #{doctorName}, '%')
+        </if>
+<!--        <if test="medicinalType != null and medicinalType !=''">-->
+<!--            AND EXISTS (-->
+<!--            SELECT 1-->
+<!--            FROM dec_prescription_drug dr-->
+<!--            JOIN dec_drug_info di ON di.drug_code = dr.drug_code-->
+<!--            WHERE dr.prescription_detail_id = dpd.id AND di.drug_type = #{medicinalType}-->
+<!--            )-->
+<!--        </if>-->
+        <if test="prescriptionStatus != null and prescriptionStatus != '' ">
+            <if test="prescriptionStatus == 1">
+                AND current_status_name NOT IN ('药房作废', '作废')
+            </if>
+            <if test="prescriptionStatus == 2">
+                AND current_status_name IN ('药房作废', '作废')
+            </if>
+
+        </if>
+        <if test="hospitalName != null and hospitalName != '' ">
+            AND hospital_name = #{hospitalName}
+        </if>
+
+        <if test="prescriptionType != null and prescriptionType != '' ">
+            AND prescription_type = #{prescriptionType}
+        </if>
+        GROUP BY
+        dpd.hospital_code
+    </select>
+    <select id="financialReconciliationCount" resultType="java.lang.Long">
+        SELECT
+        COUNT(DISTINCT dpd.hospital_code) AS total
+        FROM
+        dec_prescription_detail dpd
+        LEFT JOIN (
+        SELECT
+        dp.prescription_detail_id
+        FROM
+        dec_inventory di
+        JOIN
+        dec_prescription_drug dp ON di.drug_code = dp.drug_code AND di.del_flag = 0
+        GROUP BY
+        dp.prescription_detail_id
+        ) di ON dpd.id = di.prescription_detail_id
+        WHERE
+        patient_name NOT LIKE '%测试%'
+        <if test="beginUpdateTime != null and beginUpdateTime != ''">
+            AND
+            EXISTS (
+            SELECT 1
+            FROM dec_out_warehouse DO
+            WHERE DO.prescription_detail_id = dpd.id
+            AND DATE(DO.create_time) BETWEEN DATE(#{beginUpdateTime}) AND DATE(#{endUpdateTime})
+            )</if>
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE(prescription_time) BETWEEN DATE(#{beginTime}) AND DATE(#{endTime})
+        </if>
+        <if test="doctorName != null and doctorName != ''">
+            AND dpd.doctor_name LIKE CONCAT('%', #{doctorName}, '%')
+        </if>
+<!--        <if test="medicinalType != null and medicinalType !=''">-->
+<!--            AND EXISTS (-->
+<!--            SELECT 1-->
+<!--            FROM dec_prescription_drug dr-->
+<!--            JOIN dec_drug_info di ON di.drug_code = dr.drug_code-->
+<!--            WHERE dr.prescription_detail_id = dpd.id AND di.drug_type = #{medicinalType}-->
+<!--            )-->
+<!--        </if>-->
+        <if test="prescriptionStatus != null and prescriptionStatus != '' ">
+            <if test="prescriptionStatus == 1">
+                AND current_status_name NOT IN ('药房作废', '作废')
+            </if>
+            <if test="prescriptionStatus == 2">
+                AND current_status_name IN ('药房作废', '作废')
+            </if>
+        </if>
+        <if test="hospitalName != null and hospitalName != '' ">
+            AND hospital_name = #{hospitalName}
+        </if>
+        <if test="prescriptionType != null and prescriptionType != '' ">
+            AND prescription_type = #{prescriptionType}
+        </if>
+    </select>
+
+
+</mapper>

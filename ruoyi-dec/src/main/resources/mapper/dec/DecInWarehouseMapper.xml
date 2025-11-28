@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecInWarehouseMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecInWarehouse" id="DecInWarehouseResult">
+        <result property="id" column="id"/>
+        <result property="receiptTime" column="receipt_time"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="warehouseReceipt" column="warehouse_receipt"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="drugPlace" column="drug_place"/>
+        <result property="drugAmount" column="drug_amount"/>
+        <result property="drugPurchasePrice" column="drug_purchase_price"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="batchNumber" column="batch_number"/>
+        <result property="drugSupplier" column="drug_supplier"/>
+        <result property="drugProducer" column="drug_producer"/>
+        <result property="drugOrigin" column="drug_origin"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="drugInfoId" column="drug_info_id"/>
+        <result property="inventoryId" column="inventory_id"/>
+        <result property="remark" column="remark"/>
+        <result property="manufactureDate" column="manufacture_date"/>
+        <result property="expiringDate" column="expiring_date"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="yaocaidj" column="yaocaidj"/>
+        <result property="warehouseType" column="warehouse_type"/>
+        <result property="inStatus" column="in_status"/>
+    </resultMap>
+
+
+</mapper>

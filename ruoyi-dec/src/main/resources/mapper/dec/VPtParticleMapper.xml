@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.VPtParticleMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.VPtParticle" id="VPtParticleResult">
+        <result property="PrescriptionId" column="PrescriptionId"/>
+        <result property="Code" column="Code"/>
+        <result property="Patient" column="Patient"/>
+        <result property="AgeYear" column="AgeYear"/>
+        <result property="Sex" column="Sex"/>
+        <result property="PrescribeTime" column="PrescribeTime"/>
+        <result property="TotalPrice" column="TotalPrice"/>
+        <result property="Department" column="Department"/>
+        <result property="PhysicianName" column="PhysicianName"/>
+        <result property="Phone" column="Phone"/>
+        <result property="Bed" column="Bed"/>
+        <result property="DeliveryWay" column="DeliveryWay"/>
+        <result property="Description" column="Description"/>
+        <result property="Days" column="Days"/>
+        <result property="Frequency" column="Frequency"/>
+        <result property="Usage" column="Usage"/>
+        <result property="BaseOnHerbDose" column="BaseOnHerbDose"/>
+    </resultMap>
+
+
+</mapper>

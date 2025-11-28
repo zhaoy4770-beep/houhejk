@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPurchaseInventoryMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPurchaseInventory" id="DecPurchaseInventoryResult">
+        <result property="id" column="id"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="hospitalCode" column="hospital_code"/>
+        <result property="hospitalName" column="hospital_name"/>
+        <result property="drugAmount" column="drug_amount"/>
+    </resultMap>
+    <select id="getPurchaseComsume" resultType="java.util.Map">
+        SELECT
+            dpi.drug_code,
+            dpi.drug_name,
+            dpi.hospital_name,
+            COALESCE(consumed.total_consumed, 0) AS total_consumed,
+            dpi.drug_amount AS current_inventory,
+            (dpi.drug_amount + COALESCE(consumed.total_consumed, 0)) AS remaining_inventory,
+            dpi.valid_start_date,
+            dpi.valid_end_date
+        FROM
+            dec_purchase_inventory dpi
+        LEFT JOIN (
+            SELECT
+                dpd.hospital_code,
+                dow.drug_code,
+                SUM(dow.drug_amount) AS total_consumed
+            FROM
+                dec_prescription_detail dpd
+            JOIN dec_prescription_status dps ON dps.prescription_no = dpd.prescription_no
+            JOIN dec_out_warehouse dow ON dow.prescription_detail_id = dpd.id AND dow.back_type = 0
+            WHERE
+                dps.current_status_name = '已审核'
+            AND EXISTS (
+                SELECT 1 FROM dec_purchase_inventory dpi2
+                WHERE dpi2.hospital_code = dpd.hospital_code
+                    AND dpi2.drug_code = dow.drug_code
+                    AND dpi2.valid_start_date &lt;= NOW()
+                    AND NOW() &lt;= dpi2.valid_end_date
+            )
+            GROUP BY
+                dpd.hospital_code, dow.drug_code
+        ) consumed ON consumed.drug_code = dpi.drug_code
+            AND consumed.hospital_code = dpi.hospital_code
+        WHERE
+            dpi.valid_start_date &lt;= NOW()
+            AND NOW() &lt;= dpi.valid_end_date
+            AND EXISTS (
+                SELECT 1 FROM dec_prescription_detail dpd
+                JOIN dec_prescription_status dps ON dps.prescription_no = dpd.prescription_no
+                WHERE dpd.hospital_code = dpi.hospital_code
+                    AND dps.current_status_name = '已审核'
+            )
+        <if test="hospitalName != null and hospitalName != ''">
+           AND dpi.hospital_name = #{hospitalName}
+        </if>
+        <if test="drugName != null and drugName != ''">
+            AND (dpi.drug_name LIKE CONCAT(#{drugName}, '%')
+                OR dpi.drug_code LIKE CONCAT(#{drugName}, '%'))
+        </if>
+        <if test="params != null and !params.isEmpty()">
+            <choose>
+                <when test="params.orderByColumn == 'total_consumed'">
+                    ORDER BY COALESCE(consumed.total_consumed, 0) ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'current_inventory'">
+                    ORDER BY dpi.drug_amount ${params.isAsc}
+                </when>
+                <when test="params.orderByColumn == 'remaining_inventory'">
+                    ORDER BY (dpi.drug_amount + COALESCE(consumed.total_consumed, 0)) ${params.isAsc}
+                </when>
+            </choose>
+            LIMIT #{params.pageNum}, #{params.pageSize}
+        </if>
+    </select>
+
+
+</mapper>

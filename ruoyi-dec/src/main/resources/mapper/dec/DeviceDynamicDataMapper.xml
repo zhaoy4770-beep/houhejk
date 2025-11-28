@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DeviceDynamicDataMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DeviceDynamicData" id="DeviceDynamicDataResult">
+        <result property="id" column="id"/>
+        <result property="device" column="device"/>
+        <result property="status" column="status" javaType="java.lang.String"/>
+        <result property="temp" column="temp"/>
+        <result property="makeTime" column="makeTime"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <!-- 查询每个设备的最新温度数据 -->
+    <select id="selectLatestTempByDevice"  resultType="map" resultMap="DeviceDynamicDataResult">
+        SELECT id,device, temp,status,make_time,remark
+        FROM
+            device_dynamic_data
+        WHERE
+                ( device, make_time ) IN (
+                SELECT
+                    device,
+                    MAX( make_time )
+                FROM
+                    device_dynamic_data
+                WHERE
+                    device IN
+
+                <foreach collection="deviceIds" item="device" open="(" separator="," close=")">
+                    #{device}
+                </foreach>
+
+                GROUP BY
+                    device
+            )
+    </select>
+
+</mapper>

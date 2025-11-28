@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionStatusMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescriptionStatus" id="DecPrescriptionStatusResult">
+        <result property="id" column="id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="hospitalName" column="hospital_name"/>
+        <result property="hospitalCode" column="hospital_code"/>
+        <result property="currentStatusCode" column="current_status_code"/>
+        <result property="currentStatusName" column="current_status_name"/>
+        <result property="prescriptionDetailId" column="prescription_detail_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    <select id="getWorkloadList" resultType="com.ruoyi.dec.domain.vo.DecPrescriptionStatusVo">
+        SELECT
+            COALESCE(su.nick_name, CAST(dps.update_by AS CHAR)) AS name,
+            COUNT(*) AS total_record_count,  -- 用作工作量统计
+                max(dps.update_by) updateBy
+        FROM (
+            SELECT
+                prescription_detail_id,
+                update_by,
+                current_status_code,
+                MAX(prescription_no) AS prescription_no,
+                COUNT(*) AS record_count  -- 记录数统计
+            FROM
+                dec_prescription_status
+            WHERE update_by IS NOT NULL
+            -- 已配药-配药 泡药中-泡药 已核对-核对 煎煮中-煎煮 包装完成-包装完成
+            and current_status_code in ('DISPENS_END','SOAK_IN','CHECK_END','DECOCTION_IN','PACKAGE_END')
+            <if test="beginTime != null and beginTime != '' ">
+                and  create_time BETWEEN #{beginTime} AND #{endTime}
+            </if>
+        GROUP BY
+                prescription_detail_id,
+                current_status_code,
+                update_by
+        ) AS dps
+        LEFT JOIN sys_user su ON su.user_id = dps.update_by
+        GROUP BY
+            COALESCE(su.nick_name, CAST(dps.update_by AS CHAR))
+        ORDER BY
+            total_record_count desc
+        <if test="params != null and !params.isEmpty() and params.pageNum != null ">
+            LIMIT #{params.pageNum},#{params.pageSize}
+        </if>
+    </select>
+    <select id="getChildrenList" resultType="com.ruoyi.dec.domain.vo.DecPrescriptionStatusVo">
+    SELECT
+        MAX(prescription_detail_id) prescription_detail_id,
+        MAX(update_by) as update_by,
+        MAX(create_time) as create_time,
+        MAX(current_status_code) as current_status_code,
+        MAX(current_status_name) as current_status_name,
+        MAX(prescription_no) AS prescription_no,
+        COUNT(*) AS total_record_count  -- 记录数统计
+    FROM
+        dec_prescription_status
+    WHERE
+        update_by = #{updateBy}
+        AND current_status_code in ('DISPENS_END','SOAK_IN','CHECK_END','DECOCTION_IN','PACKAGE_END')
+        <if test="beginTime != null and beginTime != '' ">
+            and  create_time BETWEEN #{beginTime} AND #{endTime}
+        </if>
+    <choose>
+        <when test="orderType != null and orderType != '' and orderType == 2">
+            GROUP BY
+            current_status_code
+        </when>
+        <otherwise>
+            GROUP BY
+            prescription_detail_id,
+            update_by,
+            current_status_code,
+            current_status_name
+        </otherwise>
+    </choose>
+    <if test="params != null and !params.isEmpty() and params.pageNum != null ">
+        LIMIT #{params.pageNum},#{params.pageSize}
+    </if>
+    </select>
+
+
+</mapper>

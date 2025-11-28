@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DeviceCommandsMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DeviceCommands" id="DeviceCommandsResult">
+        <result property="id" column="id"/>
+        <result property="device" column="device"/>
+        <result property="name" column="name"/>
+        <result property="ip" column="ip"/>
+        <result property="command" column="command"/>
+        <result property="p1Temp" column="p1_temp"/>
+        <result property="p1Time" column="p1_time"/>
+        <result property="p2Temp" column="p2_temp"/>
+        <result property="p2Time" column="p2_time"/>
+        <result property="p3Temp" column="p3_temp"/>
+        <result property="p3Time" column="p3_time"/>
+        <result property="packPacket" column="pack_packet"/>
+        <result property="packVolume" column="pack_volume"/>
+        <result property="makeTime" column="makeTime"/>
+        <result property="remark" column="remark"/>
+        <result property="prescriptionId" column="prescription_id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+    </resultMap>
+
+
+</mapper>

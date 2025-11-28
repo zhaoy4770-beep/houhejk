@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.VDetailParticleMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.VDetailParticle" id="VDetailParticleResult">
+        <result property="PrescriptionId" column="PrescriptionId"/>
+        <result property="DetailId" column="DetailId"/>
+        <result property="HisCode" column="HisCode"/>
+        <result property="Name" column="Name"/>
+        <result property="HerbDose" column="HerbDose"/>
+        <result property="Unit" column="Unit"/>
+        <result property="UnitPrice" column="UnitPrice"/>
+        <result property="Total" column="Total"/>
+        <result property="IndexNo" column="IndexNo"/>
+    </resultMap>
+
+
+</mapper>

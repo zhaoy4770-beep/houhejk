@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrintRecordMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrintRecord" id="DecPrintRecordResult">
+        <result property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="printUser" column="print_user"/>
+        <result property="printUserId" column="print_user_id"/>
+        <result property="peisongd" column="peisongd"/>
+        <result property="status" column="status"/>
+        <result property="shangchuanBy" column="shangchuan_by"/>
+        <result property="shangchuanTime" column="shangchuan_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+    </resultMap>
+
+    <select id="selectBatchPrintCounts" resultType="java.util.Map">
+        SELECT
+        prescription_no,
+        code,
+        COUNT(*) AS count
+        FROM
+        dec_print_record
+        WHERE
+        prescription_no IN
+        <foreach collection="prescriptionNos" item="no" open="(" separator="," close=")">
+            #{no}
+        </foreach>
+        GROUP BY
+        prescription_no,
+        code
+    </select>
+</mapper>

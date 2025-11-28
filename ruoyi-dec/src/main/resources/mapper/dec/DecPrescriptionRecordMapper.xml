@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionRecordMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescriptionRecord" id="DecPrescriptionRecordResult">
+        <result property="id" column="id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="createTime" column="create_time"/>
+        <result property="hospitalCode" column="hospital_code"/>
+        <result property="hospitalName" column="hospital_name"/>
+        <result property="historyIsdaijian" column="history_isdaijian"/>
+        <result property="newIsdaijian" column="new_isdaijian"/>
+        <result property="historyDecoctMoney" column="history_decoct_money"/>
+        <result property="newDecoctMoney" column="new_decoct_money"/>
+        <result property="historyTotalAmount" column="history_total_amount"/>
+        <result property="newTotalAmount" column="new_total_amount"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.EvaluationsMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.Evaluations" id="EvaluationsResult">
+        <result property="id" column="id"/>
+        <result property="logisticsRating" column="logistics_rating"/>
+        <result property="logisticsComment" column="logistics_comment"/>
+        <result property="pharmacyRating" column="pharmacy_rating"/>
+        <result property="pharmacyComment" column="pharmacy_comment"/>
+        <result property="efficacyRating" column="efficacy_rating"/>
+        <result property="efficacyComment" column="efficacy_comment"/>
+        <result property="phonenumber" column="phonenumber"/>
+        <result property="addressId" column="address_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+
+</mapper>

@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecPrescriptionOutboundMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecPrescriptionOutbound" id="DecPrescriptionOutboundResult">
+        <result property="id" column="id"/>
+        <result property="prescriptionNo" column="prescription_no"/>
+        <result property="hospitalName" column="hospital_name"/>
+        <result property="hospitalCode" column="hospital_code"/>
+        <result property="patientName" column="patient_name"/>
+        <result property="pairs" column="pairs"/>
+        <result property="pinyin" column="pinyin"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="drugSellingPrice" column="drug_selling_price"/>
+        <result property="drugSechengPrice" column="drug_secheng_price"/>
+        <result property="drugAmount" column="drug_amount"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="warehouseType" column="warehouse_type"/>
+    </resultMap>
+
+    <select id="selectGroupedData" resultType="com.ruoyi.dec.domain.vo.DecPrescriptionOutboundVo">
+        SELECT
+        <if test="searchType == '药材'">
+            pd.drug_code,
+            MAX(pd.hospital_code) as hospital_code,
+        </if>
+        <if test="searchType == '医院'">
+            MAX(pd.drug_code) as drug_code,
+            hospital_code,
+            COUNT(DISTINCT pd.prescription_no) as prescription_sum,
+        </if>
+        <if test="searchType == '' or searchType == null">
+            pd.hospital_code,pd.drug_code,pd.prescription_no,
+        </if>
+        MAX(pd.create_by) as create_by,
+        MAX(pd.drug_name) as drug_name,
+        MAX(pd.hospital_name) as hospital_name,
+        MAX(pd.patient_name) as patient_name,
+        MAX(pd.pinyin) as pinyin,
+        MAX(pd.drug_specifications) as drug_specifications,
+        MAX(pd.drug_unit) as drug_unit,
+        MAX(pd.drug_secheng_price) as drug_secheng_price,
+        MAX( pd.drug_selling_price ) AS drug_selling_price,
+        SUM(pd.drug_amount) as drug_amount,
+        SUM(pd.pairs) as pairs,
+        SUM(pd.drug_price) as drug_price,
+        SUM(pd.total_secheng_price) as total_secheng_price,
+        SUM(pd.drug_money) as drug_money
+        FROM (
+        SELECT
+        <if test="searchType == '医院'">
+            MAX( dp.create_by ) as create_by,
+            prescription_no,
+            dp.hospital_code ,
+            MAX( dp.hospital_name ) AS hospital_name,
+            MAX( dp.drug_name ) AS drug_name,
+            MAX( dp.drug_code ) AS drug_code,
+            MAX( dp.patient_name ) AS patient_name,
+            MAX( dp.pinyin ) AS pinyin,
+            MAX( dp.drug_specifications ) AS drug_specifications,
+            MAX( dp.drug_unit ) AS drug_unit,
+            SUM( di.drug_secheng_price ) AS drug_secheng_price,
+            SUM( dp.drug_amount* dp.pairs ) AS drug_amount,
+            MAX( dp.pairs ) AS pairs,
+            SUM( dp.drug_selling_price ) AS drug_selling_price,
+            ROUND(SUM(dp.drug_selling_price * dp.drug_amount * dp.pairs), 2) AS drug_price,
+            ROUND(SUM(di.drug_secheng_price * dp.drug_amount * dp.pairs), 2) AS total_secheng_price,
+            ROUND(SUM(IF(di.drug_type = 5 OR di.drug_type = 6, dp.drug_selling_price * dp.drug_amount * dp.pairs, 0)), 2) AS drug_money
+
+            --             MAX(dp.total_amount-(dp.decoct_money+dp.adjust_money)) AS drug_price
+--             SUM( dp.drug_selling_price * dp.drug_amount ) AS drug_price
+        </if>
+        <if test="searchType != '医院'">
+            dp.create_by,
+            dp.hospital_code,
+            prescription_no,
+            dp.drug_code,
+            dp.drug_name,
+            dp.hospital_name,
+            dp.patient_name,
+            dp.pinyin,
+            dp.drug_specifications,
+            dp.drug_unit,
+            di.drug_secheng_price,
+            sum(dp.drug_amount* dp.pairs) as drug_amount,
+            dp.pairs,
+            dp.drug_selling_price,
+            ROUND(SUM(dp.drug_selling_price * dp.drug_amount * dp.pairs), 2) AS drug_price,
+            ROUND(SUM(di.drug_secheng_price * dp.drug_amount * dp.pairs), 2) AS total_secheng_price,
+            ROUND(SUM(IF(di.drug_type = 5 OR di.drug_type = 6, dp.drug_selling_price * dp.drug_amount * dp.pairs, 0)), 2) AS drug_money
+
+        </if>
+        FROM
+        dec_prescription_outbound3 dp
+        left join dec_inventory di on dp.drug_code = di.drug_code
+            AND di.del_flag = 0
+        <if test="warehouseType != null and warehouseType != ''">
+            AND di.warehouse_type  = #{warehouseType}
+        </if>
+        <where>
+            1=1
+            <if test="warehouseType != null and warehouseType != ''">
+                AND dp.warehouse_type = #{warehouseType}
+            </if>
+            <if test="prescriptionNo != null and prescriptionNo != ''">
+                AND dp.prescription_no = #{prescriptionNo}
+            </if>
+            <if test="hospitalName != null and hospitalName != ''">
+                AND dp.hospital_name = #{hospitalName}
+            </if>
+            <if test="hospitalCode != null and hospitalCode != ''">
+                AND dp.hospital_code = #{hospitalCode}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND dp.patient_name = #{patientName}
+            </if>
+            <if test="pinyin != null and pinyin != ''">
+                AND dp.pinyin = #{pinyin}
+            </if>
+            <if test="drugCode != null and drugCode != ''">
+                AND dp.drug_code = #{drugCode}
+            </if>
+            <if test="drugName != null and drugName != ''">
+                AND dp.drug_name = #{drugName}
+            </if>
+            <if test="drugName != null and drugName != ''">
+                AND dp.drug_name = #{drugName}
+            </if>
+            <if test="beginPrescriptionTime != null and beginPrescriptionTime != ''">
+                AND dp.prescription_time >= #{beginPrescriptionTime}
+            </if>
+            <if test="endPrescriptionTime != null and endPrescriptionTime != ''">
+                AND dp.prescription_time &lt;= #{endPrescriptionTime}
+            </if>
+            <if test="beginTime != null and beginTime != ''">
+                AND dp.create_time >= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND dp.create_time &lt;= #{endTime}
+            </if>
+            <if test="prescriptionStatus != null and prescriptionStatus != ''">
+                <if test="prescriptionStatus == 1">
+                    AND dp.current_status_name NOT IN ('药房作废', '作废')
+                    AND dp.patient_name NOT LIKE '%测试%'
+                </if>
+                <if test="prescriptionStatus == 2">
+                    AND dp.current_status_name IN ('药房作废', '作废')
+                    AND dp.back_type = '0'
+                </if>
+                <if test="prescriptionStatus == 3">
+                    AND dp.current_status_name IN ('药房作废', '作废')
+                    AND dp.back_type = '1'
+                </if>
+            </if>
+            <if test="isJiCai != null and isJiCai != ''">
+                <if test="isJiCai == 1">
+                    AND dp.drug_type  IN ('5', '6')
+                </if>
+                <if test="isJiCai == 2">
+                    AND dp.drug_type NOT IN ('5', '6')
+                </if>
+            </if>
+        </where>
+        <if test="searchType == '医院'">
+            GROUP BY prescription_no,hospital_code
+        </if>
+        <if test="searchType != '医院'">
+            GROUP BY
+            hospital_code,
+            prescription_no,
+            drug_code,
+            drug_name,
+            hospital_name,
+            patient_name,
+            pinyin,
+            drug_specifications,
+            drug_unit,
+            drug_secheng_price,
+            pairs,
+            drug_selling_price,
+            dp.create_by
+        </if>
+        ) pd
+
+        <if test="searchType == '药材'">
+            GROUP BY drug_code
+        </if>
+        <if test="searchType == '医院'">
+            GROUP BY hospital_code
+        </if>
+        <if test="searchType == '' or searchType == null">
+            GROUP BY hospital_code,drug_code,prescription_no
+        </if>
+        order by drug_amount desc
+        <if test="params != null and !params.isEmpty() and params.pageNum != null ">
+            LIMIT #{params.pageNum},#{params.pageSize}
+        </if>
+
+    </select>
+    <select id="selectGroupedDataCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM (
+        SELECT 1
+        FROM dec_prescription_outbound3 dp
+        left join dec_inventory di on dp.drug_code = di.drug_code
+        AND di.del_flag = 0
+        <if test="warehouseType != null and warehouseType != ''">
+            AND di.warehouse_type = #{warehouseType}
+        </if>
+        <where>
+            1=1
+            <if test="warehouseType != null and warehouseType != ''">
+                AND dp.warehouse_type = #{warehouseType}
+            </if>
+            <if test="prescriptionNo != null and prescriptionNo != ''">
+                AND dp.prescription_no = #{prescriptionNo}
+            </if>
+            <if test="hospitalName != null and hospitalName != ''">
+                AND dp.hospital_name = #{hospitalName}
+            </if>
+            <if test="hospitalCode != null and hospitalCode != ''">
+                AND dp.hospital_code = #{hospitalCode}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND dp.patient_name = #{patientName}
+            </if>
+            <if test="pinyin != null and pinyin != ''">
+                AND dp.pinyin = #{pinyin}
+            </if>
+            <if test="drugCode != null and drugCode != ''">
+                AND dp.drug_code = #{drugCode}
+            </if>
+            <if test="drugName != null and drugName != ''">
+                AND dp.drug_name = #{drugName}
+            </if>
+            <if test="beginTime != null and beginTime != ''">
+                AND dp.prescription_time >= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND dp.prescription_time &lt;= #{endTime}
+            </if>
+            <if test="prescriptionStatus != null and prescriptionStatus != ''">
+                <if test="prescriptionStatus == 1">
+                    AND dp.current_status_name NOT IN ('药房作废', '作废')
+                    AND dp.patient_name NOT LIKE '%测试%'
+                </if>
+                <if test="prescriptionStatus == 2">
+                    AND dp.current_status_name IN ('药房作废', '作废')
+                    AND dp.back_type = '0'
+                </if>
+                <if test="prescriptionStatus == 3">
+                    AND dp.current_status_name IN ('药房作废', '作废')
+                    AND dp.back_type = '1'
+                </if>
+            </if>
+            <if test="isJiCai != null and isJiCai != ''">
+                <if test="isJiCai == 1">
+                    AND dp.drug_type IN ('5', '6')
+                </if>
+                <if test="isJiCai == 2">
+                    AND dp.drug_type NOT IN ('5', '6')
+                </if>
+            </if>
+        </where>
+        <if test="searchType == '医院'">
+            GROUP BY  hospital_code
+        </if>
+        <if test="searchType == '药材'">
+            GROUP BY dp.drug_code
+        </if>
+        <if test="searchType == '' or searchType == null">
+            GROUP BY hospital_code,dp.drug_code,prescription_no
+        </if>
+        ) AS total_count
+    </select>
+
+
+</mapper>

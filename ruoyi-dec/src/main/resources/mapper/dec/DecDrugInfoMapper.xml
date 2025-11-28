@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dec.mapper.DecDrugInfoMapper">
+
+    <resultMap type="com.ruoyi.dec.domain.DecDrugInfo" id="DecDrugInfoResult">
+        <result property="id" column="id"/>
+        <result property="drugType" column="drug_type"/>
+        <result property="drugCode" column="drug_code"/>
+        <result property="drugName" column="drug_name"/>
+        <result property="drugSpecifications" column="drug_specifications"/>
+        <result property="drugUnit" column="drug_unit"/>
+        <result property="drugSupplier" column="drug_supplier"/>
+        <result property="drugProducer" column="drug_producer"/>
+        <result property="drugOrigin" column="drug_origin"/>
+        <result property="drugPlace" column="drug_place"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+
+</mapper>
